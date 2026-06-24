@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sistem Absensi Desa Glassmorphism</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.07);
+            --glass-border: rgba(255, 255, 255, 0.15);
+            --glass-blur: blur(16px);
+            --text-main: #ffffff;
+            --text-sub: #94a3b8;
+            --accent-primary: #38bdf8; /* Biru Neon Tegas */
+            --accent-success: #4ade80; /* Hijau Neon */
+            --accent-error: #f87171;   /* Merah Neon */
+            --panel-bg: rgba(15, 23, 42, 0.95); /* Gelap tegas untuk dropdown */
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            /* Background gradasi gelap estetis agar efek glassmorphism terlihat kuat */
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #020617 100%);
+            background-attachment: fixed;
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 15px;
+        }
+
+        /* Pembatas Utama: Tidak akan melebar & pas di tengah */
+        .app-shell {
+            width: 100%;
+            max-width: 410px; /* Lebar rigid ala aplikasi Android */
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--glass-border);
+            border-radius: 28px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* CONTAINER ISI / SCROLLABLE CONTENT */
+        .scroll-content {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        /* Gaya Scrollbar Minimalis */
+        .scroll-content::-webkit-scrollbar { width: 4px; }
+        .scroll-content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
+
+        /* SCREEN: LOGIN (Glossy Glass Overlay) */
+        .screen-login {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #1e1b4b;
+            backdrop-filter: blur(20px);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 32px;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .screen-login.hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0.95);
+        }
+
+        .login-header { text-align: center; margin-bottom: 32px; }
+        .login-logo-container { display: flex; justify-content: center; gap: 16px; margin-bottom: 20px; }
+
+        /* Input Glassmorphism Tegas */
+        .glass-input {
+            width: 100%;
+            padding: 16px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            font-size: 1rem;
+            color: #fff;
+            outline: none;
+            text-align: center;
+            margin-bottom: 20px;
+            transition: 0.3s;
+        }
+        .glass-input:focus {
+            border-color: var(--accent-primary);
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.2);
+        }
+
+        /* HEADER UTAMA */
+        .app-header { display: flex; align-items: center; gap: 14px; }
+        .main-logo { width: 50px; height: 50px; border-radius: 50%; border: 1px solid var(--glass-border); }
+        .second-logo { width: 32px; height: 32px; object-fit: contain; }
+        .header-title-text { font-size: 1.1rem; font-weight: 700; letter-spacing: 0.5px; }
+
+        /* JAM DIGITAL GLOSSY CARD */
+        .clock-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            padding: 20px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: inset 0 1px 1px rgba(255,255,255,0.2);
+        }
+        .clock-time { font-size: 3.6rem; font-weight: 700; color: var(--text-main); text-shadow: 0 0 10px rgba(255,255,255,0.2); }
+        .clock-date { font-size: 0.9rem; color: var(--accent-primary); font-weight: 600; margin-bottom: 8px; }
+        .clock-rule { font-size: 0.75rem; color: var(--text-sub); }
+
+        /* SELEKSI PERANGKAT (WRAPPER DROPDOWN) */
+        .select-wrapper {
+            position: relative; /* Menahan dropdown agar presisi di depannya */
+        }
+        
+        .md-select-trigger {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            padding: 16px;
+            border-radius: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .md-select-trigger:active { background: rgba(255,255,255,0.15); }
+        .select-val-name { font-weight: 600; font-size: 0.95rem; }
+        .select-val-sub { font-size: 0.8rem; color: var(--text-sub); }
+
+        /* DROPDOWN PANEL (MELAYANG TEPAT DI MENU) */
+        .md-dropdown-panel {
+            position: absolute;
+            top: calc(100% + 6px); /* Pas di bawah tombol pemicu */
+            left: 0;
+            width: 100%;
+            background: var(--panel-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            z-index: 90;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.5);
+            display: none;
+            max-height: 220px;
+            overflow-y: auto;
+        }
+        .md-dropdown-panel.open { display: block; }
+        
+        .pegawai-item-card {
+            padding: 14px 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .pegawai-item-card:last-child { border-bottom: none; }
+        .pegawai-item-card:hover, .pegawai-item-card:active { background: rgba(255, 255, 255, 0.1); }
+        .pegawai-item-name { font-weight: 600; font-size: 0.95rem; color: #fff; }
+        .pegawai-item-jabatan { font-size: 0.8rem; color: var(--accent-primary); }
+
+        /* STATUS PIL PILIHAN */
+        .status-container { display: flex; gap: 10px; }
+        .status-pill {
+            flex: 1; padding: 14px; border-radius: 14px;
+            border: 1px solid var(--glass-border); background: var(--glass-bg);
+            font-size: 0.9rem; font-weight: 600; color: var(--text-main);
+            cursor: pointer; transition: 0.2s;
+        }
+        .status-pill.active-masuk { background: rgba(56, 189, 248, 0.2); border-color: var(--accent-primary); color: var(--accent-primary); }
+        .status-pill.active-pulang { background: rgba(248, 113, 113, 0.2); border-color: var(--accent-error); color: var(--accent-error); }
+
+        /* KAMERA BOX VERTikal */
+        .camera-card {
+            background: #000; border-radius: 20px;
+            overflow: hidden; aspect-ratio: 3 / 4;
+            position: relative; border: 1px solid var(--glass-border);
+        }
+        #camera-stream, #photo-captured { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+        #photo-captured { display: none; transform: none; }
+
+        /* BUTTONS TEGAS */
+        .btn-m3 {
+            padding: 14px; border-radius: 12px; border: none;
+            font-size: 0.9rem; font-weight: 700; cursor: pointer;
+            display: flex; justify-content: center; align-items: center; transition: 0.2s;
+        }
+        .btn-m3-filled { background: var(--accent-primary); color: #0f172a; }
+        .btn-m3-filled:active { opacity: 0.9; }
+        .btn-m3-tonal { background: rgba(255,255,255,0.1); color: #fff; border: 1px solid var(--glass-border); }
+        .btn-m3-success { background: var(--accent-success); color: #0f172a; width: 100%; margin-top: 5px; box-shadow: 0 4px 20px rgba(74, 222, 128, 0.3); }
+
+        /* RIWAYAT ABSENSI */
+        .history-box { border-top: 1px solid rgba(255,255,255,0.1); padding-top: 15px; }
+        .history-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px; background: rgba(255,255,255,0.03); border-radius: 12px;
+            margin-bottom: 8px; border: 1px solid rgba(255,255,255,0.05);
+        }
+        .badge-m3 { padding: 4px 10px; border-radius: 8px; font-size: 0.75rem; font-weight: 700; }
+
+        /* TOAST NOTIFIKASI */
+        .toast-container {
+            position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%) translateY(100px);
+            background: rgba(15, 23, 42, 0.9); border: 1px solid var(--glass-border); backdrop-filter: blur(10px);
+            color: #fff; padding: 12px 24px; border-radius: 30px; font-size: 0.85rem; font-weight: 600;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3); z-index: 300; pointer-events: none;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .toast-container.show { transform: translateX(-50%) translateY(0); }
+        .toast-success { border-color: var(--accent-success); color: var(--accent-success); }
+        .toast-error { border-color: var(--accent-error); color: var(--accent-error); }
+    </style>
+</head>
+<body>
+
+<div class="app-shell">
+    <div id="android-toast" class="toast-container">Notifikasi</div>
+
+    <div id="screen-login" class="screen-login">
+        <div class="login-header">
+            <div class="login-logo-container">
+                <img src="Potoku.png" width="50%" alt="Logo Utama">
+            
+            </div>
+            <h3 style="font-weight:700; margin-bottom:6px;">Sistem Absensi Desa</h3>
+            <p style="color:var(--text-sub); font-size:0.8rem;">Masukkan kode akses sistem</p>
+        </div>
+        <input type="password" id="login-pass" class="glass-input" placeholder="••••••••">
+        <button class="btn-m3 btn-m3-filled" style="width:100%" onclick="handleLogin()">Masuk Aplikasi</button>
+    </div>
+
+    <div class="scroll-content">
+        
+        <div class="app-header">
+            <img src="kab.png" width="14%" alt="Logo Utama" >
+            <div style="flex:1">
+                <div class="header-title-text" align="center">Desa Tanjung Nyiur</div>
+                <div align="center" style="font-size: 12px;color: #f87171;">Pemerintah Kabupaten</div>
+            </div>
+            <img src="desa.png" alt="Logo Kedua" width="20%">
+        </div>
+
+        <div class="clock-card">
+            <div class="clock-date" id="current-date">Memuat...</div>
+            <div class="clock-time" id="current-time">00:00:00</div><br/> 
+            <div class="clock-rule"><span class="badge-m3" style="background: #4ade80;color: #000;">Jam Masuk : 08:00</span>
+                <span class="badge-m3" style="background: #f87171;color: #020617;">Terlambat : 08:15</span>
+            </div>
+           
+        </div>
+
+        <div class="select-wrapper">
+            <label style="font-size:0.75rem; font-weight:700; display:block; margin-bottom:6px; color:var(--accent-primary); letter-spacing:0.5px;">PERANGKAT DESA</label>
+            <div class="md-select-trigger" onclick="toggleDropdown(event)">
+                <div>
+                    <div class="select-val-name" id="selected-name">Pilih Nama Perangkat</div>
+                    <div class="select-val-sub" id="selected-jabatan">Klik untuk daftar jabatan</div>
+                </div>
+                <span style="font-size:0.8rem; color:var(--accent-primary);">▼</span>
+            </div>
+            
+            <div id="dropdown-panel" class="md-dropdown-panel">
+                <div class="pegawai-item-card" onclick="selectEmployee('Budi Santoso', 'Kepala Desa')">
+                    <div class="pegawai-item-name">Budi Santoso</div>
+                    <div class="pegawai-item-jabatan">Kepala Desa</div>
+                </div>
+                <div class="pegawai-item-card" onclick="selectEmployee('Siti Aminah', 'Sekretaris Desa')">
+                    <div class="pegawai-item-name">Siti Aminah</div>
+                    <div class="pegawai-item-jabatan">Sekretaris Desa</div>
+                </div>
+                <div class="pegawai-item-card" onclick="selectEmployee('Ahmad Fauzi', 'Kaur Keuangan')">
+                    <div class="pegawai-item-name">Ahmad Fauzi</div>
+                    <div class="pegawai-item-jabatan">Kaur Keuangan</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="status-container">
+            <button class="status-pill active-masuk" id="pill-masuk" onclick="setStatus('Masuk')">Jam Masuk</button>
+            <button class="status-pill" id="pill-pulang" onclick="setStatus('Pulang')">Jam Pulang</button>
+        </div>
+        <input type="hidden" id="status-val" value="Masuk">
+
+        <div>
+            <label style="font-size:0.75rem; font-weight:700; display:block; margin-bottom:6px; color:var(--text-sub)">DOKUMENTASI FOTO</label>
+            <div class="camera-card">
+                <video id="camera-stream" autoplay playsinline></video>
+                <img id="photo-captured" alt="Hasil Foto">
+                <canvas id="canvas" style="display:none;"></canvas>
+            </div>
+            <div style="display:flex; gap:10px; margin-top:10px;">
+                <button class="btn-m3 btn-m3-filled" id="btn-snap" style="flex:1" onclick="capturePhoto()">Ambil Foto</button>
+                <button class="btn-m3 btn-m3-tonal" id="btn-retake" style="flex:1; display:none;" onclick="retakePhoto()">Ambil Ulang</button>
+            </div>
+        </div>
+
+        <button class="btn-m3 btn-m3-filled btn-m3-success" onclick="processSubmit()">Kirim Data ke Google Sheets</button>
+
+        <div class="history-box">
+            <h5 style="font-size:0.8rem; margin-bottom:10px; color:var(--text-sub); letter-spacing:0.5px;">RIWAYAT KEHADIRAN PERANGKAT</h5>
+            <div id="history-render-area"></div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    let globalPhotoData = null;
+    let selectedEmployeeName = "";
+
+    // Toast Notification System
+    function showAndroidToast(message, type = 'info') {
+        const toast = document.getElementById('android-toast');
+        toast.innerText = message;
+        toast.className = "toast-container show";
+        if(type === 'success') toast.classList.add('toast-success');
+        if(type === 'error') toast.classList.add('toast-error');
+        setTimeout(() => { toast.classList.remove('show', 'toast-success', 'toast-error'); }, 2500);
+    }
+
+    // Login Controller
+    function handleLogin() {
+        const pass = document.getElementById('login-pass').value;
+        if (pass === "admin" || pass === "123") {
+            document.getElementById('screen-login').classList.add('hidden');
+            showAndroidToast("Akses Diterima", "success");
+            initCamera();
+        } else {
+            showAndroidToast("Sandi Akses Salah!", "error");
+        }
+    }
+
+    // Clock Logic
+    setInterval(() => {
+        const now = new Date();
+        document.getElementById('current-date').innerText = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        document.getElementById('current-time').innerText = now.toLocaleTimeString('id-ID', { hour12: false });
+    }, 1000);
+
+    // Dropdown Panel Logic (Tepat di Depan Menu)
+    function toggleDropdown(event) {
+        event.stopPropagation();
+        document.getElementById('dropdown-panel').classList.toggle('open');
+    }
+    function selectEmployee(name, jabatan) {
+        selectedEmployeeName = name;
+        document.getElementById('selected-name').innerText = name;
+        document.getElementById('selected-jabatan').innerText = jabatan;
+        document.getElementById('dropdown-panel').classList.remove('open');
+        showAndroidToast(`${name} dipilih`);
+    }
+
+    // Menutup dropdown jika klik di luar area menu perangkat
+    window.onclick = function() {
+        document.getElementById('dropdown-panel').classList.remove('open');
+    }
+
+    // Attendance Status Switcher
+    function setStatus(type) {
+        document.getElementById('status-val').value = type;
+        const pMasuk = document.getElementById('pill-masuk');
+        const pPulang = document.getElementById('pill-pulang');
+        if (type === 'Masuk') {
+            pMasuk.classList.add('active-masuk');
+            pPulang.classList.remove('active-pulang');
+        } else {
+            pPulang.classList.add('active-pulang');
+            pMasuk.classList.remove('active-masuk');
+        }
+        showAndroidToast(`Mode Absen: ${type}`);
+    }
+
+    // Camera Handlers
+    const videoObj = document.getElementById('camera-stream');
+    const previewObj = document.getElementById('photo-captured');
+    const canvasObj = document.getElementById('canvas');
+
+    async function initCamera() {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", aspectRatio: 3/4 } });
+            videoObj.srcObject = stream;
+        } catch (err) {
+            showAndroidToast("Gagal memuat kamera", "error");
+        }
+    }
+
+    function capturePhoto() {
+        canvasObj.width = videoObj.videoWidth;
+        canvasObj.height = videoObj.videoHeight;
+        const ctx = canvasObj.getContext('2d');
+        ctx.translate(canvasObj.width, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(videoObj, 0, 0, canvasObj.width, canvasObj.height);
+        
+        globalPhotoData = canvasObj.toDataURL('image/jpeg', 0.8);
+        previewObj.src = globalPhotoData;
+        videoObj.style.display = 'none';
+        previewObj.style.display = 'block';
+        document.getElementById('btn-snap').style.display = 'none';
+        document.getElementById('btn-retake').style.display = 'block';
+    }
+
+    function retakePhoto() {
+        globalPhotoData = null;
+        previewObj.style.display = 'none';
+        videoObj.style.display = 'block';
+        document.getElementById('btn-retake').style.display = 'none';
+        document.getElementById('btn-snap').style.display = 'block';
+    }
+
+    // Submit Action
+    function processSubmit() {
+        const statusAbsen = document.getElementById('status-val').value;
+        const waktuKirim = document.getElementById('current-time').innerText;
+
+        if (!selectedEmployeeName) return showAndroidToast("Pilih Perangkat Desa!", "error");
+        if (!globalPhotoData) return showAndroidToast("Ambil Foto Terlebih Dahulu!", "error");
+
+        showAndroidToast("Mengirim data absensi...", "info");
+
+        setTimeout(() => {
+            showAndroidToast("Absen Berhasil Disinkronkan!", "success");
+
+            // Render ke list riwayat bawah
+            const historyArea = document.getElementById('history-render-area');
+            const item = document.createElement('div');
+            item.className = 'history-item';
+            const badgeBg = statusAbsen === 'Masuk' ? 'background:rgba(56,189,248,0.2); color:var(--accent-primary);' : 'background:rgba(248,113,113,0.2); color:var(--accent-error);';
+            
+            item.innerHTML = `
+                <div>
+                    <div style="font-weight:600; font-size:0.9rem;">${selectedEmployeeName}</div>
+                    <div style="font-size:0.75rem; color:var(--text-sub);">${waktuKirim}</div>
+                </div>
+                <span class="badge-m3" style="${badgeBg}">${statusAbsen}</span>
+            `;
+            historyArea.prepend(item);
+
+            // Reset Input
+            retakePhoto();
+            selectedEmployeeName = "";
+            document.getElementById('selected-name').innerText = "Pilih Nama Perangkat";
+            document.getElementById('selected-jabatan').innerText = "Klik untuk daftar jabatan";
+        }, 1200);
+    }
+</script>
+</body>
+</html>
